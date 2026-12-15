@@ -3,7 +3,7 @@ package conf
 import (
 	"os"
 
-	"gopkg.in/yaml.v2"
+	"gopkg.in/yaml.v3"
 )
 
 // Conf type to define custom request mapping.

@@ -1,56 +1,39 @@
 package common
 
 import (
-	"regexp"
+	"cmp"
 	"slices"
 	"strings"
 )
 
-var pathSortWeight = regexp.MustCompile(`[a-zA_Z0-9]`)
-
-// SortPaths sort the path string slice.
+// SortPaths sort the path string slice, from the most to the least specific path.
+// The router uses the first matching path, so literals must come before variables like {path:.*}.
 func SortPaths(paths []string) {
-	slices.SortFunc(paths, func(a, b string) int {
-		aa := strings.Split(a, "/")
-		bb := strings.Split(b, "/")
-
-		return comparePaths(aa, bb)
+	slices.SortStableFunc(paths, func(a, b string) int {
+		return slices.CompareFunc(strings.Split(a, "/"), strings.Split(b, "/"), compareSegment)
 	})
 }
 
-func comparePaths(a, b []string) int {
-	if len(a) > 0 && len(b) > 0 {
-		if a[0] == b[0] {
-			return comparePaths(a[1:], b[1:])
-		}
-		return comparePath(a[0], b[0])
+// compareSegment compares two path segments by their first difference.
+func compareSegment(a, b string) int {
+	i := 0
+	for i < len(a) && i < len(b) && a[i] == b[i] {
+		i++
 	}
-
-	// a or be are not empty
-	if len(a) == 0 {
-		return -1
+	if c := cmp.Compare(weight(a[i:]), weight(b[i:])); c != 0 {
+		return c
 	}
-	return 1
+	return strings.Compare(a[i:], b[i:])
 }
 
-func comparePath(a, b string) int {
-	if a != "" && b != "" {
-		if a[0] == b[0] {
-			return comparePath(a[1:], b[1:])
-		}
-
-		aa := pathSortWeight.MatchString(string(a[0]))
-		bb := pathSortWeight.MatchString(string(b[0]))
-
-		if aa && bb {
-			return strings.Compare(string(a[0]), string(b[0]))
-		}
+// weight orders literal characters before the end of the segment, and variables last.
+func weight(rest string) int {
+	switch {
+	case rest == "":
 		return 1
+	case rest[0] == '{':
+		return 2
+	default:
+		return 0
 	}
-
-	// a or be are not empty
-	if a != "" {
-		return -1
-	}
-	return 1
 }

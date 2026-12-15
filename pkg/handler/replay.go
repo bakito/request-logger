@@ -3,38 +3,43 @@ package handler
 import (
 	"io"
 	"net/http"
+	"sync"
 )
 
 const (
 	headerTrainReplay = "Train-Replay"
 )
 
+type replayResponse struct {
+	contentType string
+	body        []byte
+}
+
 var (
-	replayBody        = map[string][]byte{}
-	replayContentType = map[string]string{}
+	replayMu        sync.RWMutex
+	replayResponses = map[string]replayResponse{}
 )
 
-// Replay replay.
+// Replay return the response trained for the request URI.
 func Replay(w http.ResponseWriter, r *http.Request) {
-	train := r.Header.Get(headerTrainReplay)
-
-	if train == "true" {
+	if r.Header.Get(headerTrainReplay) == "true" {
 		body, err := io.ReadAll(r.Body)
-		if err == nil {
-			replayBody[r.RequestURI] = body
-		}
-		replayContentType[r.RequestURI] = r.Header.Get("Content-Type")
-		defer func() { _ = r.Body.Close() }()
-	}
-
-	if t, ok := replayContentType[r.RequestURI]; ok {
-		w.Header().Set("Content-Type", t)
-	}
-	if b, ok := replayBody[r.RequestURI]; ok {
-		_, err := w.Write(b)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+
+		replayMu.Lock()
+		replayResponses[r.RequestURI] = replayResponse{contentType: r.Header.Get("Content-Type"), body: body}
+		replayMu.Unlock()
+	}
+
+	replayMu.RLock()
+	resp, ok := replayResponses[r.RequestURI]
+	replayMu.RUnlock()
+
+	if ok {
+		w.Header().Set("Content-Type", resp.contentType)
+		_, _ = w.Write(resp.body)
 	}
 }

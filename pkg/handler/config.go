@@ -3,7 +3,6 @@ package handler
 import (
 	"net/http"
 	"os"
-	"strconv"
 
 	"github.com/bakito/request-logger/pkg/conf"
 )
@@ -41,10 +40,7 @@ func ConfigReplay(resp conf.Response) func(w http.ResponseWriter, r *http.Reques
 // ConfigLogBody log body from config file.
 func ConfigLogBody(lb conf.LogBody) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		r.Header.Set(headerLogBodyLength, strconv.FormatBool(lb.LineLength))
-		if lb.ResponseCode != 0 {
-			w.WriteHeader(lb.ResponseCode)
-		}
-		LogBody(lb.AsString)(w, r)
+		asString := lb.AsString || r.Header.Get(headerBodyAsString) == "true"
+		writeBodyLog(w, r, lb.LineLength, asString, lb.ResponseCode)
 	}
 }

@@ -1,9 +1,9 @@
 package handler
 
 import (
-	"crypto/rand"
 	"fmt"
-	"math/big"
+	"math"
+	"math/rand/v2"
 	"net/http"
 	"strconv"
 	"time"
@@ -13,42 +13,42 @@ import (
 	"github.com/bakito/request-logger/pkg/common"
 )
 
+// maxSleep is the maximum number of milliseconds that fit into a time.Duration.
+const maxSleep = math.MaxInt64 / int64(time.Millisecond)
+
 // RandomCode return a random response code.
 func RandomCode(w http.ResponseWriter, r *http.Request) {
 	code, _ := strconv.Atoi(mux.Vars(r)["code"])
 	perc, _ := strconv.ParseFloat(mux.Vars(r)["perc"], 64)
 
-	random, err := rand.Int(rand.Reader, big.NewInt(100))
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	delta := float64(random.Int64())/100. - perc
-	if delta <= 0.0 {
+	// Float64 is in [0,1): 0 never and 1 always returns the code
+	if rand.Float64() < perc {
 		w.WriteHeader(code)
 	} else {
-		code = 200
+		code = http.StatusOK
 	}
 
-	fmt.Printf("%v: %v Code: %v\n", common.HeaderReqNo, w.Header()[common.HeaderReqNo][0], code)
+	fmt.Printf("%v: %v Code: %v\n", common.HeaderReqNo, w.Header().Get(common.HeaderReqNo), code)
 }
 
-// RandomSleep sleep randomly.
+// RandomSleep sleep randomly, up to the requested number of milliseconds.
 func RandomSleep(w http.ResponseWriter, r *http.Request) {
-	sleep, err := strconv.ParseInt(mux.Vars(r)["sleep"], 0, 64)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	sleep, err := strconv.ParseInt(mux.Vars(r)["sleep"], 10, 64)
+	if err != nil || sleep < 0 || sleep > maxSleep {
+		http.Error(w, "invalid sleep duration", http.StatusBadRequest)
 		return
 	}
 
-	random, err := rand.Int(rand.Reader, big.NewInt(sleep))
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
+	random := rand.Int64N(sleep + 1)
+	reqNo := w.Header().Get(common.HeaderReqNo)
+	fmt.Printf("%v: %v Sleep: %dms\n", common.HeaderReqNo, reqNo, random)
 
-	fmt.Printf("%v: %v Sleep: %dms\n", common.HeaderReqNo, w.Header()[common.HeaderReqNo][0], random)
-	time.Sleep(time.Duration(random.Int64()) * time.Millisecond)
-	fmt.Printf("%v: %v Sleep: done\n", common.HeaderReqNo, w.Header()[common.HeaderReqNo][0])
+	timer := time.NewTimer(time.Duration(random) * time.Millisecond)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		fmt.Printf("%v: %v Sleep: done\n", common.HeaderReqNo, reqNo)
+	case <-r.Context().Done():
+		fmt.Printf("%v: %v Sleep: canceled by client\n", common.HeaderReqNo, reqNo)
+	}
 }

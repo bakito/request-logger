@@ -74,25 +74,7 @@ var rootCmd = &cobra.Command{
 				r.HandleFunc(p, functions[p])
 			}
 		} else {
-			r.HandleFunc("/echo", handler.Echo)
-			r.HandleFunc("/echo/{path:.*}", handler.Echo)
-
-			r.HandleFunc("/body", handler.LogBody(false))
-			r.HandleFunc("/body/{path:.*}", handler.LogBody(false))
-
-			r.HandleFunc(`/code/{code:[2,4,5]\d\d}`, handler.ResponseCode)
-			r.HandleFunc(`/code/{code:[2,4,5]\d\d}/{path:.*}`, handler.ResponseCode)
-
-			r.HandleFunc(`/random/code/{code:[2,4,5]\d\d}/{perc:1|(?:0(?:\.\d*)?)}`, handler.RandomCode)
-			r.HandleFunc(`/random/code/{code:[2,4,5]\d\d}/{perc:1|(?:0(?:\.\d*)?)}/{path:.*}`, handler.RandomCode)
-
-			r.HandleFunc(`/random/sleep/{sleep:\d+}`, handler.RandomSleep)
-			r.HandleFunc(`/random/sleep/{sleep:\d+}/{path:.*}`, handler.RandomSleep)
-
-			r.HandleFunc(`/replay`, handler.Replay)
-			r.HandleFunc(`/replay/{path:.*}`, handler.Replay)
-
-			r.HandleFunc("/{path:.*}", handler.Void)
+			defaultRoutes(r)
 		}
 
 		start(r)
@@ -116,6 +98,8 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&metrics, "metrics", true, "Enable metrics")
 	rootCmd.PersistentFlags().StringVar(&tlsKey, "tlsKey", "", "TLS key file")
 	rootCmd.PersistentFlags().StringVar(&tlsCert, "tlsCert", "", "TLS cert file")
+	// with only one of them the server would silently fall back to plain http
+	rootCmd.MarkFlagsRequiredTogether("tlsKey", "tlsCert")
 
 	rootCmd.Flags().BoolVar(&countRequestRows, "countRequestRows", true, "Enable or disable the request row count")
 	rootCmd.Flags().StringVarP(&configFile, "config", "c", "", "The path of a config file")
@@ -138,6 +122,29 @@ func router() *mux.Router {
 	}
 
 	return r
+}
+
+// defaultRoutes registers the routes served without a config file.
+func defaultRoutes(r *mux.Router) {
+	r.HandleFunc("/echo", handler.Echo)
+	r.HandleFunc("/echo/{path:.*}", handler.Echo)
+
+	r.HandleFunc("/body", handler.LogBody(false))
+	r.HandleFunc("/body/{path:.*}", handler.LogBody(false))
+
+	r.HandleFunc(`/code/{code:[245]\d\d}`, handler.ResponseCode)
+	r.HandleFunc(`/code/{code:[245]\d\d}/{path:.*}`, handler.ResponseCode)
+
+	r.HandleFunc(`/random/code/{code:[245]\d\d}/{perc:1|(?:0(?:\.\d*)?)}`, handler.RandomCode)
+	r.HandleFunc(`/random/code/{code:[245]\d\d}/{perc:1|(?:0(?:\.\d*)?)}/{path:.*}`, handler.RandomCode)
+
+	r.HandleFunc(`/random/sleep/{sleep:\d+}`, handler.RandomSleep)
+	r.HandleFunc(`/random/sleep/{sleep:\d+}/{path:.*}`, handler.RandomSleep)
+
+	r.HandleFunc(`/replay`, handler.Replay)
+	r.HandleFunc(`/replay/{path:.*}`, handler.Replay)
+
+	r.HandleFunc("/{path:.*}", handler.Void)
 }
 
 func start(r *mux.Router) {

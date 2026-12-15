@@ -5,3 +5,5 @@ debug
 *.exe
 coverage.out
 dist
+bin
+

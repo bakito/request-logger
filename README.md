@@ -42,6 +42,21 @@ Predefined responses (content-type and body) can be returned on the path **/repl
 To train a response, send a request to the same url with the content-type and body to be returned later. Set the request header **Train-Replay** to **true** for the training request.  
 The all following request to this url will get the same content-type and body as it was trained before.
 
+## Forward Mode
+
+Forward all requests to another URL and log the requests and responses.
+
+```bash
+request-logger forward https://example.com
+```
+
+Redirects are returned to the client and not followed. Redirects within the target URL are changed to point to the request logger.
+
+## Metrics
+
+Prometheus metrics are available on the path **/metrics**, and can be disabled with **--metrics=false**.  
+Requests are counted by path, without the query string. After 1000 different paths, all new paths are counted together as **other**.
+The same applies to paths longer than 256 characters. The response headers **Request-No** and **Total-Request-Rows** use the same counters.
 
 ## Output
 

@@ -18,5 +18,5 @@ func ResponseCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(code)
-	fmt.Printf("%v: %v Code: %v\n", common.HeaderReqNo, w.Header()[common.HeaderReqNo][0], code)
+	fmt.Printf("%v: %v Code: %v\n", common.HeaderReqNo, w.Header().Get(common.HeaderReqNo), code)
 }

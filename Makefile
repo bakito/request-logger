@@ -1,14 +1,13 @@
+# Include toolbox tasks
+include ./.toolbox.mk
+
 # Run golangci-lint
-lint:
-	golangci-lint run
+lint: tb.golangci-lint
+	$(TB_GOLANGCI_LINT) run
 
 # Run golangci-lint --fix
-fix-lint:
-	golangci-lint run --fix
-
-# Run go vet against code
-vet:
-	go vet ./...
+fix-lint: tb.golangci-lint
+	$(TB_GOLANGCI_LINT) run --fix
 
 # Run go mod tidy
 tidy:
@@ -19,15 +18,11 @@ test: tidy lint
 	go test ./...  -coverprofile=coverage.out
 	go tool cover -func=coverage.out
 
-release: tools
-	@version=$$(semver); \
-	git tag -s $$version -m"Release $$version"
-	goreleaser --rm-dist
+release: tb.semver tb.goreleaser
+	@version=$$($(TB_SEMVER)); \
+	git tag -s $$version -m"Release $$version"; \
+	git push origin $$version
+	$(TB_GORELEASER) --clean --parallelism 2
 
-test-release: tools
-	goreleaser --skip-publish --snapshot --rm-dist
-
-tools:
-ifeq (, $(shell which goreleaser))
- $(shell go get github.com/goreleaser/goreleaser)
-endif
+test-release: tb.goreleaser
+	$(TB_GORELEASER) --skip=publish --snapshot --clean

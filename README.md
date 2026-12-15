@@ -11,6 +11,16 @@ A small go webserver logging all requests
 docker run -p 8080:8080 ghcr.io/bakito/request-logger
 ```
 
+## Verify the image
+
+The images are published with a signed [SLSA](https://slsa.dev) build provenance. It proves that an image was built from this repository by the GitHub workflow.
+
+```bash
+gh attestation verify oci://ghcr.io/bakito/request-logger:latest \
+  --repo bakito/request-logger \
+  --signer-workflow bakito/request-logger/.github/workflows/docker-image.yml
+```
+
 ## Paths
 
 ### Echo

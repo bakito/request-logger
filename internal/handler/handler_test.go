@@ -12,7 +12,7 @@ import (
 
 	"github.com/gorilla/mux"
 
-	"github.com/bakito/request-logger/pkg/conf"
+	"github.com/bakito/request-logger/internal/conf"
 )
 
 func TestForwardFor(t *testing.T) {

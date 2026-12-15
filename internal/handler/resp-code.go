@@ -7,7 +7,7 @@ import (
 
 	"github.com/gorilla/mux"
 
-	"github.com/bakito/request-logger/pkg/common"
+	"github.com/bakito/request-logger/internal/common"
 )
 
 // ResponseCode  return the provided resp code.

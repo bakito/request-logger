@@ -10,7 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	dto "github.com/prometheus/client_model/go"
 
-	"github.com/bakito/request-logger/pkg/common"
+	"github.com/bakito/request-logger/internal/common"
 )
 
 const (
@@ -76,6 +76,7 @@ func CountRequests(next http.Handler) http.Handler {
 // LogRequest logging middleware.
 func LogRequest(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// #nosec G706 the purpose is to log the unmodified request
 		log.Printf("%s: %s\n%s\n", common.HeaderReqNo, w.Header().Get(common.HeaderReqNo), common.DumpRequest(r))
 		next.ServeHTTP(w, r)
 	})

@@ -11,10 +11,10 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/spf13/cobra"
 
-	"github.com/bakito/request-logger/pkg/common"
-	"github.com/bakito/request-logger/pkg/conf"
-	"github.com/bakito/request-logger/pkg/handler"
-	"github.com/bakito/request-logger/pkg/middleware"
+	"github.com/bakito/request-logger/internal/common"
+	"github.com/bakito/request-logger/internal/conf"
+	"github.com/bakito/request-logger/internal/handler"
+	"github.com/bakito/request-logger/internal/middleware"
 	"github.com/bakito/request-logger/version"
 )
 

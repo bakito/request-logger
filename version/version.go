@@ -1,4 +1,4 @@
 package version
 
-// Version app version.
-const Version = "v2.0.0"
+// Version app version, set at build time with -ldflags "-X ...".
+var Version = "dev"

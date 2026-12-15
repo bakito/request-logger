@@ -1,0 +1,82 @@
+name: Build Image
+
+on:
+  push:
+    branches: master
+  pull_request:
+    branches: [ master ]
+  release:
+    types:
+      - published
+
+permissions: {}
+
+jobs:
+  # separate job, so that pull requests do not get the permissions to push and sign
+  pull-request:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # fetch the build context
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build without push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          push: false
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          provenance: false
+          build-args: VERSION=pr-${{ github.event.number }}
+
+  main:
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # fetch the build context
+      packages: write # push to ghcr.io
+      id-token: write # sign the provenance with the identity of the workflow
+      attestations: write # store the provenance
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Login to ghcr.io
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push ${{github.event.release.tag_name }}
+        id: docker_build_release
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: ${{ github.event.release.tag_name != '' }}
+        with:
+          push: true
+          tags: ghcr.io/bakito/request-logger:latest,ghcr.io/bakito/request-logger:${{ github.event.release.tag_name }}
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          provenance: false
+          build-args: VERSION=${{ github.event.release.tag_name }}
+
+      - name: Build and push master
+        id: docker_build_master
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: ${{ github.event.release.tag_name == '' }}
+        with:
+          push: true
+          tags: ghcr.io/bakito/request-logger:master
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          provenance: false
+          build-args: VERSION=master
+      - name: Image digest
+        run: echo "${STEPS_DOCKER_BUILD_OUTPUTS_DIGEST}"
+        env:
+          STEPS_DOCKER_BUILD_OUTPUTS_DIGEST: ${{ steps.docker_build_release.outputs.digest || steps.docker_build_master.outputs.digest }}
+
+      # signed SLSA provenance, replaces the unsigned one of buildkit that is disabled above
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/bakito/request-logger
+          subject-digest: ${{ steps.docker_build_release.outputs.digest || steps.docker_build_master.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false # only available for organizations

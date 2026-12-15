@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/bakito/request-logger/pkg/handler"
+	"github.com/bakito/request-logger/internal/handler"
 )
 
 // forwardCmd represents the forward command.

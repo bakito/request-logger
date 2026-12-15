@@ -10,7 +10,7 @@ import (
 
 	"github.com/gorilla/mux"
 
-	"github.com/bakito/request-logger/pkg/common"
+	"github.com/bakito/request-logger/internal/common"
 )
 
 // maxSleep is the maximum number of milliseconds that fit into a time.Duration.
@@ -22,6 +22,7 @@ func RandomCode(w http.ResponseWriter, r *http.Request) {
 	perc, _ := strconv.ParseFloat(mux.Vars(r)["perc"], 64)
 
 	// Float64 is in [0,1): 0 never and 1 always returns the code
+	// #nosec G404 not security relevant
 	if rand.Float64() < perc {
 		w.WriteHeader(code)
 	} else {
@@ -39,6 +40,7 @@ func RandomSleep(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// #nosec G404 not security relevant
 	random := rand.Int64N(sleep + 1)
 	reqNo := w.Header().Get(common.HeaderReqNo)
 	fmt.Printf("%v: %v Sleep: %dms\n", common.HeaderReqNo, reqNo, random)

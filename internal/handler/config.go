@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/bakito/request-logger/pkg/conf"
+	"github.com/bakito/request-logger/internal/conf"
 )
 
 // ConfigReplay replay from config.

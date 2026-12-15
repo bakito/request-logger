@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bakito/request-logger/pkg/common"
+	"github.com/bakito/request-logger/internal/common"
 )
 
 var skippedHeaders = map[string]bool{
@@ -47,6 +47,7 @@ func ForwardFor(target string, disableLogger, withTLS bool) func(w http.Response
 		req.Body = io.NopCloser(bytes.NewReader(body))
 
 		forwardURL := targetURL(target, req.URL)
+		// #nosec G704 the host is defined by the target, requests can only change path and query
 		proxyReq, err := http.NewRequestWithContext(req.Context(), req.Method, forwardURL, bytes.NewReader(body))
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
@@ -66,6 +67,7 @@ func ForwardFor(target string, disableLogger, withTLS bool) func(w http.Response
 		proxyReq.Header.Set("X-Forwarded-For", readUserIP(req))
 		proxyReq.Header.Add("X-Forwarded-Host", req.Host)
 
+		// #nosec G704 the host is defined by the target, requests can only change path and query
 		resp, err := forwardClient.Do(proxyReq)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
@@ -85,6 +87,7 @@ func ForwardFor(target string, disableLogger, withTLS bool) func(w http.Response
 		}
 
 		if !disableLogger {
+			// #nosec G706 the purpose is to log the unmodified response
 			log.Printf(
 				"%s (Response): %s\n%s\n",
 				common.HeaderReqNo,
@@ -126,6 +129,7 @@ func responseCookies(fromReq *http.Request, fromResp *http.Response, to *http.Re
 	cookies := fromResp.Cookies()
 	for i := range cookies {
 		if strings.EqualFold(upstream, strings.TrimPrefix(cookies[i].Domain, ".")) {
+			// #nosec G124 the attributes are defined by the upstream server
 			cookies[i].Domain = host
 		}
 	}

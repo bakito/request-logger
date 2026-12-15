@@ -14,6 +14,7 @@ TB_GO_VERSION ?= $(shell grep -E '^go [0-9]+\.[0-9]+' go.mod | awk '{print $$2}'
 ## Tool Binaries
 TB_GOLANGCI_LINT ?= $(TB_LOCALBIN)/golangci-lint
 TB_GORELEASER ?= $(TB_LOCALBIN)/goreleaser
+TB_GOSEC ?= $(TB_LOCALBIN)/gosec
 TB_SEMVER ?= $(TB_LOCALBIN)/semver
 
 ## Tool Versions
@@ -21,6 +22,8 @@ TB_SEMVER ?= $(TB_LOCALBIN)/semver
 TB_GOLANGCI_LINT_VERSION ?= v2.16.0
 # renovate: datasource=go depName=github.com/goreleaser/goreleaser/v2
 TB_GORELEASER_VERSION ?= v2.20.6
+# renovate: datasource=go depName=github.com/securego/gosec/v2
+TB_GOSEC_VERSION ?= v2.30.0
 # renovate: datasource=go depName=github.com/bakito/semver
 TB_SEMVER_VERSION ?= v1.1.13
 
@@ -33,6 +36,10 @@ tb.golangci-lint: ## Download golangci-lint locally if necessary.
 tb.goreleaser: ## Download goreleaser locally if necessary.
 	@test -s $(TB_GORELEASER) || \
 		GOBIN=$(TB_LOCALBIN) GOTOOLCHAIN=go$(TB_GO_VERSION) go install github.com/goreleaser/goreleaser/v2@$(TB_GORELEASER_VERSION)
+.PHONY: tb.gosec
+tb.gosec: ## Download gosec locally if necessary.
+	@test -s $(TB_GOSEC) || \
+		GOBIN=$(TB_LOCALBIN) GOTOOLCHAIN=go$(TB_GO_VERSION) go install github.com/securego/gosec/v2/cmd/gosec@$(TB_GOSEC_VERSION)
 .PHONY: tb.semver
 tb.semver: ## Download semver locally if necessary.
 	@test -s $(TB_SEMVER) || \
@@ -44,6 +51,7 @@ tb.reset:
 	@rm -f \
 		$(TB_GOLANGCI_LINT) \
 		$(TB_GORELEASER) \
+		$(TB_GOSEC) \
 		$(TB_SEMVER)
 
 ## Update Tools
@@ -52,5 +60,6 @@ tb.update: tb.reset
 	toolbox makefile --renovate-comments --toolchain -f $(TB_LOCALDIR)/Makefile \
 		github.com/golangci/golangci-lint/v2/cmd/golangci-lint \
 		github.com/goreleaser/goreleaser/v2 \
+		github.com/securego/gosec/v2/cmd/gosec \
 		github.com/bakito/semver
 ## toolbox - end
